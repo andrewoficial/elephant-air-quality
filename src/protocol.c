@@ -1,6 +1,7 @@
 #include "app.h"
 
 #include "esp_log.h"
+#include "ota_update.h"
 #include <errno.h>
 #include <math.h>
 #include <string.h>
@@ -39,6 +40,11 @@
 //   get_float           → прочитать float
 //   set_int <i>         → сохранить int
 //   get_int             → прочитать int
+//
+// Обновление прошивки (Rev3, текстовое MVP):
+//   OTA_GETINFO / OTA_START <len> <crc32> / OTA_DATA <off> <len> <crc16> <hex> /
+//   OTA_STATUS / OTA_VERIFY / OTA_INSTALL / OTA_ABORT
+//   → см. src/ota_update.c и docs/descriptions/Протокол_OTA_MVP_ESP32.md
 //
 static const char *setting_value(const char *command, size_t prefix_len)
 {
@@ -418,6 +424,36 @@ void protocol_execute(const char *cmd, char *response, size_t max_len)
 
     if (strcmp(tmp, "get_int") == 0) {
         snprintf(response, max_len, "Int: %ld", (long)g_config.int_value);
+        return;
+    }
+
+    // ─── Обновление прошивки (Rev3 MVP): UART, BLE NUS, HTTP — один код ───
+    if (strcmp(tmp, "OTA_GETINFO") == 0) {
+        ota_cmd_get_info(response, max_len);
+        return;
+    }
+    if (strncmp(tmp, "OTA_START ", 10) == 0) {
+        ota_cmd_start(tmp + 10, response, max_len);
+        return;
+    }
+    if (strncmp(tmp, "OTA_DATA ", 9) == 0) {
+        ota_cmd_data(tmp + 9, response, max_len);
+        return;
+    }
+    if (strcmp(tmp, "OTA_STATUS") == 0) {
+        ota_cmd_status(response, max_len);
+        return;
+    }
+    if (strcmp(tmp, "OTA_VERIFY") == 0) {
+        ota_cmd_verify(response, max_len);
+        return;
+    }
+    if (strcmp(tmp, "OTA_INSTALL") == 0) {
+        ota_cmd_install(response, max_len);
+        return;
+    }
+    if (strcmp(tmp, "OTA_ABORT") == 0) {
+        ota_cmd_abort(response, max_len);
         return;
     }
 

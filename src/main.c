@@ -2,6 +2,7 @@
 
 #include "esp_log.h"
 #include "esp_app_desc.h"
+#include "ota_update.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
 #include "nvs_flash.h"
@@ -398,6 +399,7 @@ void app_main(void)
 
     storage_init();
     storage_load();
+    ota_update_init();       // OTA Rev3: last_install_status из NVS
 
 #if SOC_TEMP_SENSOR_SUPPORTED
     temperature_sensor_config_t tsens_cfg = {
